@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Kaçakçılar V5 - Final</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/simple-peer/9.11.1/simplepeer.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: #313338; color: #dbdee1; display: flex; height: 100vh; overflow: hidden; }
+
+        /* GİRİŞ */
+        #login-screen { position: fixed; inset: 0; background: #313338; z-index: 999; display: flex; align-items: center; justify-content: center; }
+        .box { background: #2b2d31; padding: 40px; border-radius: 5px; text-align: center; }
+        input[type="text"] { padding: 10px; width: 100%; margin-bottom: 10px; }
+        button { padding: 10px 20px; background: #5865f2; color: white; border: none; cursor: pointer; font-weight: bold; border-radius: 3px; }
+
+        /* SOL BAR */
+        #sidebar-left { width: 240px; background: #2b2d31; padding: 15px; display: flex; flex-direction: column; }
+        
+        .channel-btn { padding: 10px; background: #35373c; border-radius: 5px; cursor: pointer; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; color: #949ba4; }
+        .channel-btn:hover { background: #3f4147; color: white; }
+        .voice-active { border-left: 4px solid #23a559; background: #3f4147; color: white; }
+
+        /* KONTROLLER */
+        #voice-controls { margin-top: auto; background: #232428; padding: 10px; border-radius: 5px; display: none; flex-direction: column; gap: 5px; }
+        .control-row { display: flex; justify-content: space-around; }
+        .c-btn { width: 35px; height: 35px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white; transition: 0.2s; }
+        .btn-cam { background: #313338; } .btn-cam:hover { background: #5865f2; }
+        .btn-hangup { background: #ed4245; } .btn-hangup:hover { background: #a12828; }
+
+        /* VİDEO GRID */
+        #main-area { flex: 1; background: #313338; display: flex; flex-direction: column; }
+        #video-grid { 
+            height: auto; min-height: 0; background: #000; 
+            display: none; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px; 
+            border-bottom: 2px solid #232428;
+        }
+        video { height: 150px; border-radius: 8px; background: #202225; object-fit: cover; border: 2px solid #5865f2; }
+
+        #messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg-row { display: flex; gap: 10px; }
+        .msg-name { font-weight: bold; font-size: 14px; }
+        .msg-img { max-width: 250px; border-radius: 8px; margin-top: 5px; cursor: pointer; }
+
+        /* GİRİŞ ALANI */
+        .input-area { padding: 20px; background: #313338; }
+        .input-wrapper { background: #383a40; padding: 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; }
+        #msg-in { flex: 1; background: transparent; border: none; color: white; outline: none; }
+        .icon-btn { cursor: pointer; font-size: 20px; color: #b9bbbe; }
+
+        #user-list { width: 200px; background: #2b2d31; padding: 15px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="box">
+            <h2>Giriş Yap</h2>
+            <input type="text" id="username" placeholder="İsim">
+            <button onclick="giris()">BAŞLA</button>
+        </div>
+    </div>
+
+    <div id="app" style="display: flex; width: 100%; visibility: hidden;">
+        
+        <aside id="sidebar-left">
+            <h4 style="color:gray; font-size:12px; margin-bottom:10px;">KANALLAR</h4>
+            <div class="channel-btn"># genel-sohbet</div>
+            
+            <div class="channel-btn" onclick="sesKatil()" id="voice-btn">
+                <i class="fas fa-volume-up"></i> Genel Ses
+            </div>
+            <div id="voice-list" style="padding-left:25px; margin-bottom:10px;"></div>
+
+            <div id="voice-controls">
+                <div style="text-align:center; font-size:11px; margin-bottom:5px; color:#b9bbbe;">Bağlantı</div>
+                <div class="control-row">
+                    <button class="c-btn btn-cam" onclick="toggleScreenShare()" title="Ekran Paylaş"><i class="fas fa-desktop"></i></button>
+                    <button class="c-btn btn-hangup" onclick="sesAyril()" title="Ayrıl"><i class="fas fa-phone-slash"></i></button>
+                </div>
+            </div>
+
+            <div style="margin-top:10px; background:#232428; padding:10px; border-radius:5px;">
+                <div style="font-size:12px;">Renk Seç</div>
+                <input type="color" onchange="renkGuncelle(this.value)" value="#5865f2" style="width:100%; height:30px; border:none; cursor:pointer;">
+            </div>
+        </aside>
+
+        <main id="main-area">
+            <div id="video-grid"></div>
+            <div style="padding:15px; border-bottom:1px solid #26272d;"><b># genel-sohbet</b></div>
+            <div id="messages"></div>
+            
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <label for="img-upload"><i class="fas fa-plus-circle icon-btn"></i></label>
+                    <input type="file" id="img-upload" hidden accept="image/*" onchange="resimSec(this)">
+                    <input type="text" id="msg-in" placeholder="Mesaj yaz..." onkeypress="handleKey(event)">
+                </div>
+            </div>
+        </main>
+
+        <aside id="user-list">
+            <h4 style="color:gray; font-size:12px;">ÇEVRİMİÇİ</h4>
+            <div id="online-users" style="margin-top:10px;"></div>
+        </aside>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let myName = "";
+        let localStream = null;
+        let peers = {}; // Tüm bağlantıları burada tutarız
+
+        function giris() {
+            const v = document.getElementById('username').value;
+            if(v) { myName=v; socket.emit('giris-yap', v); }
+        }
+
+        socket.on('giris-basarili', () => {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('app').style.visibility = 'visible';
+        });
+
+        function renkGuncelle(r) { socket.emit('renk-guncelle', r); }
+
+        socket.on('kullanici-listesi', l => {
+            document.getElementById('online-users').innerHTML = l.map(u => `<div style="color:${u.renk}">${u.ad}</div>`).join('');
+        });
+
+        socket.on('ses-listesi', l => {
+            document.getElementById('voice-list').innerHTML = l.map(u => `<div style="font-size:13px; color:${u.renk}"><i class="fas fa-microphone"></i> ${u.ad}</div>`).join('');
+        });
+
+        socket.on('mesaj-al', d => {
+            const img = d.resim ? `<br><img src="${d.resim}" class="msg-img" onclick="window.open(this.src)">` : '';
+            const h = `<div class="msg-row">
+                <div><div class="msg-name" style="color:${d.renk}">${d.gonderen} <span style="font-size:10px; color:gray">${d.saat}</span></div>
+                <div style="color:#dcddde">${d.mesaj} ${img}</div></div>
+            </div>`;
+            const area = document.getElementById('messages');
+            area.innerHTML += h; area.scrollTop = area.scrollHeight;
+        });
+
+        function handleKey(e) {
+            if(e.key==='Enter') {
+                const t=document.getElementById('msg-in').value;
+                if(t){ socket.emit('mesaj-gonder', {mesaj:t}); document.getElementById('msg-in').value=''; }
+            }
+        }
+        function resimSec(input) {
+            if(input.files[0]) {
+                const r = new FileReader();
+                r.onload = e => socket.emit('mesaj-gonder', { mesaj: "", resim: e.target.result });
+                r.readAsDataURL(input.files[0]);
+                input.value="";
+            }
+        }
+
+        // --- SES VE EKRAN SİSTEMİ (STABLE) ---
+
+        async function sesKatil() {
+            if(localStream) return;
+            try {
+                // Sadece ses al
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                
+                document.getElementById('voice-btn').classList.add('voice-active');
+                document.getElementById('voice-controls').style.display = 'flex';
+                
+                socket.emit('ses-katil'); // Sunucuya bildir
+            } catch(e) { alert("Mikrofon izni yok!"); }
+        }
+
+        async function toggleScreenShare() {
+            if(!localStream) return;
+            try {
+                // Ekran + Mikrofonu birleştir
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+                const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true }); // Mikrofonu tekrar al
+                
+                // Ekran videosu + Mikrofon sesi
+                const combinedStream = new MediaStream([
+                    screenStream.getVideoTracks()[0], 
+                    audioStream.getAudioTracks()[0]
+                ]);
+
+                // Eski bağlantıyı kapat
+                sesAyril();
+
+                // Yeni stream ile tekrar bağlan
+                setTimeout(() => {
+                    localStream = combinedStream;
+                    document.getElementById('voice-btn').classList.add('voice-active');
+                    document.getElementById('voice-controls').style.display = 'flex';
+                    document.getElementById('video-grid').style.display = 'flex';
+                    
+                    // Kendi ekranını gör
+                    addVideo('local', localStream, true);
+                    
+                    socket.emit('ses-katil'); // Tekrar katıl
+                    
+                    // Paylaşım durunca
+                    screenStream.getVideoTracks()[0].onended = () => {
+                        sesAyril(); // veya sadece sese dön
+                    };
+                }, 500);
+
+            } catch(e) { console.log("Ekran paylaşımı iptal"); }
+        }
+
+        function sesAyril() {
+            if(localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            // Tüm bağlantıları kopar (Zombi ses fix)
+            Object.keys(peers).forEach(key => {
+                if(peers[key]) peers[key].destroy();
+                delete peers[key];
+            });
+            
+            // Ekranı temizle
+            document.getElementById('video-grid').innerHTML = '';
+            document.getElementById('video-grid').style.display = 'none';
+            document.getElementById('voice-btn').classList.remove('voice-active');
+            document.getElementById('voice-controls').style.display = 'none';
+            
+            socket.emit('ses-ayril');
+        }
+
+        // WebRTC Olayları
+        socket.on('user-connected-voice', userId => {
+            connectToNewUser(userId, true);
+        });
+
+        socket.on('signal', d => {
+            const p = peers[d.from] || createPeer(d.from, false);
+            p.signal(d.signal);
+        });
+
+        socket.on('user-disconnected-voice', userId => {
+            if(peers[userId]) peers[userId].destroy();
+            delete peers[userId];
+            const v = document.getElementById('vid-'+userId);
+            if(v) v.remove();
+        });
+
+        function connectToNewUser(userId, initiator) {
+            createPeer(userId, initiator);
+        }
+
+        function createPeer(userId, initiator) {
+            const p = new SimplePeer({ initiator: initiator, stream: localStream, trickle: false });
+            
+            p.on('signal', s => socket.emit('signal', { to: userId, signal: s }));
+            
+            p.on('stream', stream => {
+                addVideo(userId, stream, false);
+            });
+            
+            p.on('close', () => {
+                const v = document.getElementById('vid-'+userId);
+                if(v) v.remove();
+            });
+
+            peers[userId] = p;
+            return p;
+        }
+
+        function addVideo(id, stream, mute) {
+            let v = document.getElementById('vid-'+id);
+            if(!v) {
+                v = document.createElement('video');
+                v.id = 'vid-'+id;
+                v.autoplay = true;
+                v.playsInline = true;
+                if(mute) v.muted = true; // Kendini duyma
+                document.getElementById('video-grid').appendChild(v);
+                document.getElementById('video-grid').style.display = 'flex';
+            }
+            v.srcObject = stream;
+        }
+    </script>
+</body>
+</html>
